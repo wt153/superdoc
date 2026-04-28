@@ -30,6 +30,7 @@ export class PresentationInputBridge {
   #currentTarget: HTMLElement | null = null;
   #destroyed = false;
   #useWindowFallback: boolean;
+  #compositionActive: boolean = false;
 
   /**
    * Creates a new PresentationInputBridge that forwards user input events from the visible layout
@@ -334,7 +335,10 @@ export class PresentationInputBridge {
     if (this.#isCompositionKeyboardEvent(event)) {
       return;
     }
-    if (this.#isPlainCharacterKey(event)) {
+    // During active IME composition, some IMEs rely on keydown (e.g. `'`) to
+    // influence the composition stream without producing beforeinput events.
+    // Filtering these keys breaks multi-syllable pinyin segmentation.
+    if (!this.#compositionActive && this.#isPlainCharacterKey(event)) {
       return;
     }
     this.#markForwardedByBridge(event);
@@ -502,6 +506,8 @@ export class PresentationInputBridge {
       return;
     }
     this.#markForwardedByBridge(event);
+    if (event.type === 'compositionstart') this.#compositionActive = true;
+    if (event.type === 'compositionend') this.#compositionActive = false;
 
     let synthetic: Event;
     if (typeof CompositionEvent !== 'undefined') {
@@ -528,6 +534,8 @@ export class PresentationInputBridge {
     if (!staleOrigin) {
       return;
     }
+    if (event.type === 'compositionstart') this.#compositionActive = true;
+    if (event.type === 'compositionend') this.#compositionActive = false;
 
     let synthetic: Event;
     if (typeof CompositionEvent !== 'undefined') {

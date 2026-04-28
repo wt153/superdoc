@@ -364,4 +364,27 @@ describe('PresentationInputBridge - Context Menu Handling', () => {
       expect(staleEvent.defaultPrevented).toBe(false);
     });
   });
+
+  describe('IME composition keyboard forwarding', () => {
+    it('forwards plain character keydown (e.g. apostrophe) while composition is active', () => {
+      const dispatchSpy = vi.spyOn(targetDom, 'dispatchEvent');
+
+      // Start composition (IME active)
+      layoutSurface.dispatchEvent(
+        new CompositionEvent('compositionstart', { data: '', bubbles: true, cancelable: true }),
+      );
+
+      // Some IMEs use plain keydown (like `'`) to influence segmentation without beforeinput.
+      layoutSurface.dispatchEvent(
+        new KeyboardEvent('keydown', { key: "'", code: 'Quote', bubbles: true, cancelable: true }),
+      );
+
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'keydown',
+          key: "'",
+        }),
+      );
+    });
+  });
 });
